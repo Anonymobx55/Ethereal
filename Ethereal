@@ -1,0 +1,192 @@
+-- [[ ETHEREAL HUB V21 - INTEGRATED F5 SHORTCUT ]]
+
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+
+-- Garante que o PlayerGui existe antes de continuar
+local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
+
+-- SERVIÇOS
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local Lighting = game:GetService("Lighting")
+local Camera = workspace.CurrentCamera
+local Mouse = LocalPlayer:GetMouse()
+
+-- CONFIGURAÇÕES
+local MenuAberto = true
+local AimbotAtivo = false
+local ESPAtivo = false
+local SempreDiaAtivo = false
+local TeamCheckAtivo = false
+local SegurandoBotaoDireito = false
+local SuavidadeGrude = 1 
+
+-- MENSAGEM DE SUCESSO NO CONSOLE
+print("ETHEREAL HUB: Iniciando Versão com Atalho F5...")
+
+-- UI PRINCIPAL
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "Ethereal_" .. math.random(1000, 9999)
+ScreenGui.Parent = PlayerGui
+ScreenGui.ResetOnSpawn = false
+ScreenGui.DisplayOrder = 999
+
+-- PAINEL PRINCIPAL
+local MainFrame = Instance.new("Frame", ScreenGui)
+MainFrame.Size = UDim2.new(0, 300, 0, 420)
+MainFrame.Position = UDim2.new(0.5, -150, 0.2, 0) 
+MainFrame.BackgroundColor3 = Color3.fromRGB(12, 12, 14)
+MainFrame.BorderSizePixel = 0
+MainFrame.Active = true
+MainFrame.Draggable = true 
+
+local Corner = Instance.new("UICorner", MainFrame)
+Corner.CornerRadius = UDim.new(0, 20)
+
+local Stroke = Instance.new("UIStroke", MainFrame)
+Stroke.Color = Color3.fromRGB(255, 0, 0)
+Stroke.Thickness = 2.5
+
+local Title = Instance.new("TextLabel", MainFrame)
+Title.Size = UDim2.new(1, 0, 0, 70)
+Title.Text = "ETHEREAL HUB"
+Title.TextColor3 = Color3.fromRGB(255, 0, 0)
+Title.Font = Enum.Font.SpecialElite
+Title.TextSize = 28
+Title.BackgroundTransparency = 1
+
+-- INDICADOR DE POWER (FORÇA DO GRUDE)
+local PowerLabel = Instance.new("TextLabel", MainFrame)
+PowerLabel.Size = UDim2.new(1, 0, 0, 30)
+PowerLabel.Position = UDim2.new(0, 0, 0, 370)
+PowerLabel.Text = "GRUDE POWER: " .. (21 - SuavidadeGrude)
+PowerLabel.TextColor3 = Color3.fromRGB(100, 100, 100)
+PowerLabel.Font = Enum.Font.GothamMedium
+PowerLabel.TextSize = 12
+PowerLabel.BackgroundTransparency = 1
+
+-- ARMAZENAMENTO DE REFERÊNCIA PARA ATALHOS
+local BotoesAtivos = {}
+
+-- FUNÇÃO BOTÃO
+local function CriarBotao(id, texto, pos, callback)
+    local Container = Instance.new("Frame", MainFrame)
+    Container.Size = UDim2.new(0, 260, 0, 50)
+    Container.Position = pos
+    Container.BackgroundColor3 = Color3.fromRGB(22, 22, 24)
+    Instance.new("UICorner", Container).CornerRadius = UDim.new(0, 12)
+    
+    local Btn = Instance.new("TextButton", Container)
+    Btn.Size = UDim2.new(1, 0, 1, 0)
+    Btn.BackgroundTransparency = 1
+    Btn.Text = "  " .. texto
+    Btn.TextColor3 = Color3.fromRGB(180, 180, 180)
+    Btn.Font = Enum.Font.GothamBold
+    Btn.TextSize = 13
+    Btn.TextXAlignment = Enum.TextXAlignment.Left
+
+    local Led = Instance.new("Frame", Container)
+    Led.Size = UDim2.new(0, 10, 0, 10)
+    Led.Position = UDim2.new(1, -25, 0.5, -5)
+    Led.BackgroundColor3 = Color3.fromRGB(255, 0, 0)
+    Instance.new("UICorner", Led).CornerRadius = UDim.new(1, 0)
+    
+    local ativo = false
+    
+    -- Função para atualizar o visual
+    local function AtualizarVisual()
+        Led.BackgroundColor3 = ativo and Color3.fromRGB(0, 255, 100) or Color3.fromRGB(255, 0, 0)
+        Btn.TextColor3 = ativo and Color3.new(1, 1, 1) or Color3.fromRGB(180, 180, 180)
+    end
+
+    Btn.MouseButton1Click:Connect(function()
+        ativo = not ativo
+        AtualizarVisual()
+        callback(ativo)
+    end)
+
+    -- Guarda a função para disparar via atalho de teclado
+    BotoesAtivos[id] = function(novoEstado)
+        if novoEstado ~= nil then ativo = novoEstado else ativo = not ativo end
+        AtualizarVisual()
+        callback(ativo)
+    end
+end
+
+-- OPÇÕES
+CriarBotao("aimbot", "AIMBOT (F5 / MOUSE 2)", UDim2.new(0, 20, 0, 80), function(v) AimbotAtivo = v end)
+CriarBotao("esp", "ESP PLAYERS", UDim2.new(0, 20, 0, 140), function(v) ESPAtivo = v end)
+CriarBotao("team", "TEAM CHECK", UDim2.new(0, 20, 0, 200), function(v) TeamCheckAtivo = v end)
+CriarBotao("day", "ALWAYS DAY", UDim2.new(0, 20, 0, 260), function(v) SempreDiaAtivo = v end)
+
+-- CONTROLES DE TECLADO
+UserInputService.InputBegan:Connect(function(input, processed)
+    if processed then return end -- Evita ativar enquanto digita no chat
+
+    -- Abrir/Fechar Menu (0)
+    if input.KeyCode == Enum.KeyCode.Zero then
+        MenuAberto = not MenuAberto
+        MainFrame.Visible = MenuAberto
+    
+    -- ATALHO F5 (AIMBOT)
+    elseif input.KeyCode == Enum.KeyCode.F5 then
+        if BotoesAtivos["aimbot"] then
+            BotoesAtivos["aimbot"]() -- Alterna o estado do Aimbot
+        end
+
+    -- Ajustes de Suavidade (F3/F4)
+    elseif input.KeyCode == Enum.KeyCode.F3 then 
+        SuavidadeGrude = math.max(1, SuavidadeGrude - 1)
+        PowerLabel.Text = "GRUDE POWER: " .. (21 - SuavidadeGrude)
+    elseif input.KeyCode == Enum.KeyCode.F4 then 
+        SuavidadeGrude = math.min(20, SuavidadeGrude + 1)
+        PowerLabel.Text = "GRUDE POWER: " .. (21 - SuavidadeGrude)
+    end
+
+    -- Botão direito para ativar trava do aimbot
+    if input.UserInputType == Enum.UserInputType.MouseButton2 then SegurandoBotaoDireito = true end
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton2 then SegurandoBotaoDireito = false end
+end)
+
+-- LOOP DE FUNÇÕES
+RunService.RenderStepped:Connect(function()
+    if SempreDiaAtivo then Lighting.ClockTime = 12 end
+
+    local Alvo = nil
+    local MenorDist = 1000
+
+    for _, p in pairs(Players:GetPlayers()) do
+        if p ~= LocalPlayer and p.Character and p.Character:FindFirstChild("Head") then
+            if TeamCheckAtivo and p.Team == LocalPlayer.Team then
+                if p.Character:FindFirstChild("EthH") then p.Character.EthH:Destroy() end
+                continue
+            end
+
+            if ESPAtivo then
+                local h = p.Character:FindFirstChild("EthH") or Instance.new("Highlight", p.Character)
+                h.Name = "EthH" h.FillColor = Color3.fromRGB(255, 0, 0)
+            elseif p.Character:FindFirstChild("EthH") then
+                p.Character.EthH:Destroy()
+            end
+
+            if AimbotAtivo and SegurandoBotaoDireito then
+                local pos, vis = Camera:WorldToViewportPoint(p.Character.Head.Position)
+                if vis then
+                    local d = (Vector2.new(pos.X, pos.Y) - Vector2.new(Mouse.X, Mouse.Y)).Magnitude
+                    if d < MenorDist then Alvo = p.Character.Head MenorDist = d end
+                end
+            end
+        end
+    end
+
+    if Alvo then
+        Camera.CFrame = Camera.CFrame:Lerp(CFrame.new(Camera.CFrame.Position, Alvo.Position), 1/SuavidadeGrude)
+    end
+end)
+
+print("ETHEREAL HUB: F5 para Aimbot e 0 para Menu.")
